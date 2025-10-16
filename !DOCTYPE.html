@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>고1 중세국어 능력 평가</title>
+    <!-- Tailwind CSS CDN 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 폰트 설정: 시험지에 많이 쓰이는 Noto Sans KR 계열로 변경 -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Noto+Sans+KR:wght@300;500;700&display=swap');
+        body {
+            font-family: 'Noto Sans KR', sans-serif; /* 깔끔한 고딕체로 변경 */
+            background-color: #f7f7f7;
+            color: #1a202c;
+        }
+        .quiz-card {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .option-button:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="quiz-app" class="w-full max-w-2xl bg-white rounded-xl p-8 space-y-6 quiz-card">
+        <!-- 타이틀 및 설명 -->
+        <header class="text-center border-b pb-4">
+            <h1 class="text-3xl font-bold text-gray-800">고1 중세국어 능력 평가</h1>
+            <p class="text-gray-500 mt-2">랜덤으로 출제되는 문제를 풀고 중세 국어의 특징을 점검해 보세요!</p>
+        </header>
+
+        <!-- 퀴즈 영역 -->
+        <main id="quiz-container" class="space-y-6">
+            <!-- 문제 번호 -->
+            <div id="question-count" class="text-lg font-semibold text-indigo-600"></div>
+
+            <!-- 중세 국어 원문 박스 -->
+            <div class="p-6 bg-indigo-50 border-l-4 border-indigo-500 rounded-lg">
+                <p class="text-xl font-extrabold text-indigo-900" id="mk-phrase"></p>
+            </div>
+            
+            <!-- 문제 내용 -->
+            <p class="text-gray-700 text-lg font-medium" id="question-text"></p>
+
+            <!-- 선택지 버튼 그룹 -->
+            <div id="options-container" class="space-y-3">
+                <!-- 선택지 버튼이 여기에 삽입됩니다 -->
+            </div>
+
+            <!-- 피드백 메시지 (정답/오답) -->
+            <div id="feedback-message" class="p-4 rounded-lg font-semibold text-white transition-all duration-300 transform scale-0" style="min-height: 50px;"></div>
+
+            <!-- 해설 박스 -->
+            <div id="explanation-container" class="mt-4 p-4 bg-gray-100 rounded-lg border-t-2 border-gray-300 hidden">
+                <h3 class="text-lg font-bold text-gray-700">해설</h3>
+                <p class="text-gray-600 mt-1" id="explanation-text"></p>
+            </div>
+        </main>
+
+        <!-- 컨트롤 버튼 (다음 문제/재시작) -->
+        <footer class="pt-4 border-t flex justify-between">
+            <button id="restart-button" onclick="startQuiz()" class="px-6 py-3 bg-red-500 text-white rounded-lg font-bold hover:bg-red-600 transition duration-150 shadow-md">
+                처음부터 다시
+            </button>
+            <button id="next-button" onclick="nextQuestion()" class="px-6 py-3 bg-indigo-500 text-white rounded-lg font-bold hover:bg-indigo-600 transition duration-150 shadow-lg hidden">
+                다음 문제 &rarr;
+            </button>
+        </footer>
+
+        <!-- 결과 화면 (Quiz End) -->
+        <div id="result-screen" class="hidden text-center space-y-6 p-8 bg-indigo-50 rounded-xl">
+            <h2 class="text-4xl font-extrabold text-indigo-700">시험 종료!</h2>
+            <p class="text-2xl text-gray-700">최종 점수는...</p>
+            <p id="final-score" class="text-6xl font-black text-red-600"></p>
+            <button onclick="startQuiz()" class="mt-6 px-8 py-4 bg-indigo-600 text-white rounded-xl font-bold text-xl hover:bg-indigo-700 transition duration-200 shadow-xl">
+                다시 도전하기
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 중세국어 퀴즈 데이터 (총 10문제)
+        const allQuizzes = [
+            // 문제 1 (수정됨): 주격 조사 '이' - 자음 뒤
+            {
+                mk_phrase: "나랏말ᄊᆞ미",
+                question: "위 단어에 사용된 주격 조사의 형태와 그 사용 조건으로 가장 적절한 것은?",
+                options: [
+                    "주격 조사 '이' - 앞말이 자음으로 끝났을 때", // Corrected Index 0
+                    "주격 조사 'ㅣ' - 앞말이 'ㅣ, ㅑ' 이외의 모음으로 끝났을 때", 
+                    "주격 조사 '이' - 앞말이 모음으로 끝났을 때",
+                    "주격 조사 '∅' (생략) - 앞말이 'ㅣ' 모음으로 끝났을 때"
+                ],
+                correctIndex: 0,
+                explanation: "'말ᄊᆞᆷ'은 자음 'ㅁ'으로 끝났으므로 주격 조사 '이'가 결합하여 '말ᄊᆞ미'가 되었습니다. 중세 국어의 주격 조사는 자음 뒤에 '이', 'ㅣ/ㅑ' 외 모음 뒤에 'ㅣ', 'ㅣ/ㅑ' 뒤에 '∅'가 사용됩니다."
+            },
+            // 문제 2: 이어적기 (연철)
+            {
+                mk_phrase: "곶이",
+                question: "위 단어는 현대 국어의 '꽃이'에 해당합니다. 중세 국어의 일반적인 표기법인 '이어적기(연철)'가 적용된 결과로 나타나는 현상은?",
+                options: [
+                    "받침이 다음 음절의 초성으로 넘어가지 않고 끊어져 표기된다.",
+                    "음운 환경에 따라 모음의 양성/음성 구분이 명확히 지켜진다.",
+                    "앞 음절의 받침이 뒷 음절의 초성으로 넘어가서 소리 나는 대로 표기된다.", // Correct
+                    "어간과 어미를 명확히 구분하여 표기하려는 원칙이 적용된다."
+                ],
+                correctIndex: 2,
+                explanation: "'곶이'는 '꽃 + 이'가 소리 나는 대로 '이어적기(연철)'되어 '곶이'로 표기된 것입니다. 현대 국어는 '끊어적기(분철)'를 기본으로 합니다."
+            },
+            // 문제 3: 의미의 변화
+            {
+                mk_phrase: "어엿비 너겨",
+                question: "위 구절의 '어엿비'는 현대 국어에서 어떤 의미로 해석되어야 하는가?",
+                options: [
+                    "예쁘게",
+                    "불쌍하게", // Correct
+                    "당당하게",
+                    "이상하게"
+                ],
+                correctIndex: 1,
+                explanation: "중세 국어의 '어엿브다'는 '불쌍하다, 가엾다'의 뜻이었으나, 현대 국어에서는 '예쁘다'로 의미가 변화한 단어입니다. 이를 '의미의 이동'이라고 합니다."
+            },
+            // 문제 4: 아래아 'ㆍ'
+            {
+                mk_phrase: "ᄉᆞ맏디",
+                question: "위 단어의 첫째 음절에 쓰인 모음 'ㆍ' (아래아)의 발음에 대한 설명으로 가장 적절한 것은?",
+                options: [
+                    "항상 '오'로 발음되었다.",
+                    "첫째 음절에서는 '아'로, 둘째 음절 이하에서는 '으'로 발음되었다.", // Correct (General Rule)
+                    "항상 '으'로 발음되었다.",
+                    "현대 국어의 '애'와 비슷하게 발음되었다."
+                ],
+                correctIndex: 1,
+                explanation: "중세 국어의 'ㆍ' (아래아)는 대략 첫음절에서는 '아'에 가깝게, 둘째 음절 이하에서는 '으'에 가깝게 발음되었다고 추정합니다. 이는 16세기 이후 소실되기 시작했습니다."
+            },
+            // 문제 5 (수정됨): 주체 높임 선어말 어미
+            {
+                mk_phrase: "부텨ㅣ 사ᄇᆞᆼ에 겨샤",
+                question: "위 구절 '겨샤'에 사용된 높임 선어말 어미의 종류와 기능으로 옳은 것은?",
+                options: [
+                    "주체 높임 선어말 어미 '-ᄉᆞ-/-샤-'는 문장의 주어를 높인다.", // Corrected
+                    "객체 높임 선어말 어미 '-ᄉᆞ-/-ᄌᆞ-'는 목적어나 부사어를 높인다.",
+                    "상대 높임 선어말 어미 '-이-'는 청자에 대한 공손함을 나타낸다.",
+                    "선어말 어미 '-오-'는 주체의 상태나 상황을 설명한다."
+                ],
+                correctIndex: 0,
+                explanation: "'겨샤'에 사용된 '-샤-'는 주체 높임 선어말 어미로, 문장의 주어인 '부텨'를 높이는 기능을 합니다. 객체 높임 선어말 어미는 '-ᄉᆞ-/-ᄌᆞ-/-ᄍᆞ-'입니다."
+            },
+            // 문제 6: 관형격 조사 (유정물)
+            {
+                mk_phrase: "부텨의 혜아리시미 ᄀᆞᇫ니",
+                question: "위 구절 '부텨의'에 사용된 관형격 조사 '의'에 대한 설명으로 옳은 것은?",
+                options: [
+                    "앞말이 양성 모음일 때 'ᄋᆡ'가 쓰인다.",
+                    "앞말이 음성 모음일 때 '의'가 쓰인다.", // Correct (부텨의 'ㅕ'는 음성 모음)
+                    "앞말이 무정물(생명 없는 것)일 때 'ㅅ'이 쓰인다.",
+                    "이 조사들은 모음 조화가 적용되지 않는 형태였다."
+                ],
+                correctIndex: 1,
+                explanation: "중세 국어의 관형격 조사는 유정물(생명 있는 것)일 때 모음 조화가 적용되어 '양성 모음 뒤: ᄋᆡ' / '음성 모음 뒤: 의'가 사용되었습니다. '부텨'의 'ㅕ'는 음성 모음이므로 '의'가 사용되었습니다."
+            },
+            // 문제 7: 방점 (성조)
+            {
+                mk_phrase: "믈'(물)",
+                question: "위 단어의 왼쪽에 찍힌 점('방점')이 나타내는 기능으로 옳은 것은?",
+                options: [
+                    "뒤의 음절이 된소리임을 표시한다.",
+                    "음의 높낮이, 즉 성조(聲調)를 표시한다.", // Correct
+                    "앞 음절이 짧게 발음됨을 표시한다.",
+                    "끊어 읽어야 하는 구절의 경계를 나타낸다."
+                ],
+                correctIndex: 1,
+                explanation: "방점은 중세 국어의 음의 높낮이(성조)를 표시하기 위해 사용되었으며, '점 없음: 평성(낮은 소리)', '점 1개: 거성(높은 소리)', '점 2개: 상성(낮았다가 높아지는 소리)'을 나타냅니다."
+            },
+            // 문제 8: 순경음 비읍 (ㅸ)
+            {
+                mk_phrase: "더브니 (덥니)",
+                question: "위 단어에 사용된 'ㅸ(순경음 비읍)'의 중기 이후의 변화 양상으로 옳은 것은?",
+                options: [
+                    "뒤따르는 모음과 결합하여 'ㅂ'으로 바뀌었다.",
+                    "뒤따르는 모음과 결합하여 반모음 'w'나 '오/우' 계열로 바뀌며 소실되었다.", // Correct
+                    "뒤따르는 모음과 결합하여 'ㅁ'으로 바뀌었다.",
+                    "뒤따르는 모음과 결합하여 'ㅍ'으로 바뀌었다."
+                ],
+                correctIndex: 1,
+                explanation: "순경음 'ㅸ'은 중세 국어 후기에 'w' 계열의 반모음이나 '오/우' 계열의 모음으로 변하여 소실되었습니다. (예: 더브니 → 더우니)"
+            },
+            // 문제 9: 두음 법칙 미적용
+            {
+                mk_phrase: "니ᄅᆞ고 (말하고)",
+                question: "위 단어가 현대 국어의 '이르고'와 달리 '니'로 시작하는 이유는 무엇인가?",
+                options: [
+                    "모음 조화가 엄격하게 지켜졌기 때문이다.",
+                    "당시에는 두음 법칙이 적용되지 않았기 때문이다.", // Correct
+                    "객체 높임 선어말 어미가 사용되었기 때문이다.",
+                    "이어적기(연철) 표기의 결과이다."
+                ],
+                correctIndex: 1,
+                explanation: "중세 국어는 현대 국어와 달리 첫 음절에 'ㄴ'이나 'ㄹ'이 오는 것을 꺼리는 '두음 법칙'이 적용되지 않았습니다. (예: 녀름 → 여름)"
+            },
+            // 문제 10 (수정됨): 명사형 어미 (모음 조화)
+            {
+                mk_phrase: "ᄉᆞᄆᆞᆶ옴 (사랑함)",
+                question: "위 단어에 사용된 명사형 어미의 형태와 적용된 원칙은 무엇인가?",
+                options: [
+                    "'-움'이며, 음성 모음 조화가 지켜졌다.",
+                    "'-옴'이며, 양성 모음 조화가 지켜졌다.", // Corrected
+                    "'-기'이며, 이어적기 원칙이 적용되었다.",
+                    "'-음'이며, 모음 조화가 파괴되었다."
+                ],
+                correctIndex: 1,
+                explanation: "중세 국어의 명사형 어미는 모음 조화가 철저하게 지켜져, 양성 모음 뒤에는 '-옴'이, 음성 모음 뒤에는 '-움'이 결합되었습니다. 'ᄉᆞᄆᆞᆶ-'의 양성 모음 'ㅏ' 뒤에 '-옴'이 결합되었습니다."
+            }
+        ];
+
+        let currentQuizIndex = 0;
+        let score = 0;
+        let quizData = [];
+        let isAnswered = false;
+
+        const quizContainer = document.getElementById('quiz-container');
+        const resultScreen = document.getElementById('result-screen');
+        const mkPhraseEl = document.getElementById('mk-phrase');
+        const questionTextEl = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const questionCountEl = document.getElementById('question-count');
+        const feedbackMessageEl = document.getElementById('feedback-message');
+        const explanationContainer = document.getElementById('explanation-container');
+        const explanationTextEl = document.getElementById('explanation-text');
+        const nextButton = document.getElementById('next-button');
+
+        // 배열 섞기 함수 (Fisher-Yates 알고리즘)
+        const shuffleArray = (array) => {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        };
+
+        // 퀴즈 시작 및 초기화
+        function startQuiz() {
+            // 전체 퀴즈를 복사하고 무작위로 섞음 (총 10문제 출제)
+            quizData = [...allQuizzes];
+            shuffleArray(quizData);
+            quizData = quizData.slice(0, 10); // 10문제만 선택 (전체 문제를 다 포함)
+
+            currentQuizIndex = 0;
+            score = 0;
+            
+            // UI 초기화
+            quizContainer.classList.remove('hidden');
+            document.getElementById('quiz-app').classList.remove('hidden');
+            resultScreen.classList.add('hidden');
+            nextButton.classList.add('hidden');
+            isAnswered = false;
+            
+            loadQuestion();
+        }
+
+        // 현재 퀴즈를 로드하고 화면에 표시
+        function loadQuestion() {
+            if (currentQuizIndex >= quizData.length) {
+                showResult();
+                return;
+            }
+
+            const currentQuiz = quizData[currentQuizIndex];
+            
+            // UI 초기화
+            optionsContainer.innerHTML = '';
+            feedbackMessageEl.classList.remove('bg-green-500', 'bg-red-500', 'scale-100');
+            feedbackMessageEl.classList.add('scale-0');
+            explanationContainer.classList.add('hidden');
+            nextButton.classList.add('hidden');
+            isAnswered = false;
+
+            // 문제 번호 업데이트
+            questionCountEl.textContent = `문제 ${currentQuizIndex + 1} / ${quizData.length}`;
+            
+            // 문제 내용 업데이트
+            mkPhraseEl.textContent = currentQuiz.mk_phrase;
+            questionTextEl.textContent = currentQuiz.question;
+
+            // 선택지 섞기 및 버튼 생성
+            const shuffledOptions = currentQuiz.options.map((option, index) => ({ text: option, originalIndex: index }));
+            shuffleArray(shuffledOptions);
+
+            shuffledOptions.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.textContent = option.text;
+                button.dataset.originalIndex = option.originalIndex; // 정답 비교를 위해 원본 인덱스 저장
+                
+                button.className = 'option-button w-full text-left p-4 bg-gray-50 border border-gray-200 rounded-lg text-gray-700 font-medium hover:bg-indigo-100 transition duration-150 transform active:scale-95';
+                button.onclick = () => checkAnswer(button, currentQuiz.correctIndex);
+                
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        // 정답 체크 로직
+        function checkAnswer(selectedButton, correctIndex) {
+            if (isAnswered) return; // 이미 답변했으면 무시
+            isAnswered = true;
+
+            const selectedOriginalIndex = parseInt(selectedButton.dataset.originalIndex);
+            const isCorrect = (selectedOriginalIndex === correctIndex);
+
+            // 모든 버튼 비활성화
+            Array.from(optionsContainer.children).forEach(button => {
+                button.disabled = true;
+                button.classList.remove('hover:bg-indigo-100');
+                
+                const originalIndex = parseInt(button.dataset.originalIndex);
+                
+                if (originalIndex === correctIndex) {
+                    // 정답 표시 (녹색)
+                    button.classList.remove('bg-gray-50', 'border-gray-200');
+                    button.classList.add('bg-green-100', 'border-green-500', 'text-green-800', 'font-bold');
+                } else if (originalIndex === selectedOriginalIndex) {
+                    // 오답 표시 (선택한 오답, 빨간색)
+                    button.classList.remove('bg-gray-50', 'border-gray-200');
+                    button.classList.add('bg-red-100', 'border-red-500', 'text-red-800', 'font-bold');
+                }
+            });
+
+            // 피드백 메시지 및 점수 업데이트
+            const feedbackText = isCorrect ? "정답입니다! 👏" : "오답입니다. 😥";
+            feedbackMessageEl.textContent = feedbackText;
+            
+            if (isCorrect) {
+                score++;
+                feedbackMessageEl.classList.add('bg-green-500');
+            } else {
+                feedbackMessageEl.classList.add('bg-red-500');
+            }
+            feedbackMessageEl.classList.remove('scale-0');
+            feedbackMessageEl.classList.add('scale-100');
+
+            // 해설 표시
+            explanationTextEl.textContent = quizData[currentQuizIndex].explanation;
+            explanationContainer.classList.remove('hidden');
+
+            // 다음 버튼 표시
+            nextButton.classList.remove('hidden');
+        }
+
+        // 다음 문제로 이동
+        function nextQuestion() {
+            currentQuizIndex++;
+            loadQuestion();
+        }
+
+        // 최종 결과 화면 표시
+        function showResult() {
+            quizContainer.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            const finalScoreEl = document.getElementById('final-score');
+            finalScoreEl.textContent = `${score} / ${quizData.length}점`;
+            
+            // 점수에 따른 멘트
+            if (score === quizData.length) {
+                finalScoreEl.parentElement.querySelector('p:nth-child(2)').textContent = "💯 만점! 중세국어 마스터입니다!";
+            } else if (score >= quizData.length * 0.7) {
+                finalScoreEl.parentElement.querySelector('p:nth-child(2)').textContent = "훌륭합니다! 조금만 더 노력하세요.";
+            } else {
+                finalScoreEl.parentElement.querySelector('p:nth-child(2)').textContent = "아직 복습할 부분이 많아요. 힘내세요!";
+            }
+        }
+
+        // 앱 시작
+        window.onload = startQuiz;
+    </script>
+</body>
+</html>
